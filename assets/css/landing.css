@@ -255,3 +255,39 @@ body.land {
 .wizard.on .wiz-step .btn-main { margin-top: 20px; }
 .wizard .wiz-step[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .wizard.on .wiz-step { animation: none; } }
+
+/* Galería de personas: boceto de ficha (izquierda, fijo al desplazarse) + tarjetas parejas (derecha) */
+.people-wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 22px; align-items: start; }
+.people-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.people-grid .people-card .art { min-height: 200px; }
+.people-grid .people-card:last-child:nth-child(odd) { grid-column: 1 / -1; flex-direction: row; align-items: stretch; }
+.people-grid .people-card:last-child:nth-child(odd) .art { flex: 0 0 38%; min-height: 0; }
+.people-grid .people-card:last-child:nth-child(odd) .txt { align-self: center; }
+.mock { position: sticky; top: 92px; }
+.mock-cap { font-weight: 700; color: var(--forest); margin: 0 0 10px; font-size: 15px; }
+.mock-card { padding: 18px; border-radius: 26px; max-width: 400px; margin-inline: auto; box-shadow: 0 24px 60px rgba(25, 62, 60, .22); }
+.mock-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.brand-mini { font-weight: 800; font-size: 17px; color: var(--forest); letter-spacing: -.5px; }
+.mock-chip { display: inline-flex; gap: 5px; align-items: center; font-size: 12px; font-weight: 700; color: #1f4a2e; background: rgba(222, 242, 154, .85); padding: 4px 10px; border-radius: 999px; }
+.mock-chip .icon { width: 14px; height: 14px; }
+.mock-id { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; }
+.mock-avatar { width: 74px; height: 74px; flex: none; border-radius: 50%; overflow: hidden; background: linear-gradient(160deg, rgba(222, 242, 154, .7), rgba(126, 211, 198, .6)); display: grid; place-items: end center; }
+.mock-avatar .person-art { width: 92%; height: auto; }
+.mock-id h3 { margin: 0; font-size: 20px; color: var(--forest); letter-spacing: -.4px; }
+.mock-id p { margin: 2px 0 0; font-size: 13px; color: #4d625d; line-height: 1.4; }
+.mock-rows { margin: 0 0 14px; display: grid; gap: 8px; }
+.mock-rows > div { background: rgba(255, 255, 255, .7); border: 1px solid rgba(25, 62, 60, .1); border-radius: 14px; padding: 9px 12px; }
+.mock-rows dt { font-size: 11px; font-weight: 750; letter-spacing: 1.1px; text-transform: uppercase; color: #3f6a5c; }
+.mock-rows dd { margin: 2px 0 0; font-size: 14px; color: #2a403b; line-height: 1.45; }
+.mock-rows dd.pend { color: #8a5a12; font-style: italic; }
+.mock-calls { display: grid; gap: 8px; }
+.mock-call { display: flex; gap: 10px; align-items: center; background: var(--forest); color: #fff; border-radius: 14px; padding: 12px 14px; font-weight: 700; font-size: 15px; }
+.mock-call small { display: block; font-weight: 400; opacity: .8; font-size: 12.5px; }
+.mock-call.alt { background: rgba(25, 62, 60, .1); color: var(--forest); }
+.mock-call .icon { width: 20px; height: 20px; flex: none; }
+.mock-note { margin: 12px auto 0; max-width: 400px; font-size: 12.5px; color: #596964; line-height: 1.5; text-align: center; }
+@media (max-width: 960px) { .people-wrap { grid-template-columns: 1fr; } .mock { position: static; } }
+@media (max-width: 620px) { .people-grid { grid-template-columns: 1fr; } .people-grid .people-card:last-child:nth-child(odd) { flex-direction: column; } .people-grid .people-card:last-child:nth-child(odd) .art { flex: none; min-height: 200px; } }
+.people-grid .people-card .art { min-height: 150px; padding-top: 14px; }
+.people-grid .people-card .art .person-art { width: min(150px, 62%); }
+.people-grid .people-card .txt { padding: 16px 20px 20px; }

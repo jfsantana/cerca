@@ -82,10 +82,23 @@ require __DIR__ . '/templates/public/head.php'; ?>
 
 <section class="sec" id="personas"><div class="shell">
   <div class="sec-head reveal"><span class="eyebrow">PARA TODA LA FAMILIA</span><h2><?= $c('land_people_title') ?></h2><p><?= $c('land_people_sub') ?></p></div>
-  <div class="bento"><?php foreach ($rows('land_people', 3) as $i => [$kind, $who, $phrase]): $photo = Content::get('land_photo_' . ($i + 1)); $k = $kinds[$i % 5]; ?>
-    <article class="glass people-card reveal <?= $i === 0 ? 's6 tall' : ($i < 3 ? 's3' : 's4') ?>">
+  <?php [$mockName, $mockKind] = $rows('land_mock_head', 2)[0] ?? ['', '']; ?>
+  <div class="people-wrap">
+  <aside class="mock reveal" aria-label="Ejemplo de ficha con datos ficticios"><p class="mock-cap"><?= $c('land_mock_cap') ?></p>
+    <div class="mock-card glass">
+      <div class="mock-bar"><span class="brand-mini">cerca<span class="brand-dot">.</span></span><span class="mock-chip"><?= icon('shield') ?> Ficha activa</span></div>
+      <div class="mock-id"><span class="mock-avatar"><?= person_art($kinds[0]) ?></span><div><h3><?= e($mockName) ?></h3><p><?= e($mockKind) ?></p></div></div>
+      <dl class="mock-rows"><?php foreach ($rows('land_mock_rows', 2) as [$lab, $val]): $pend = stripos($val, 'pendiente') === 0; ?>
+        <div><dt><?= e($lab) ?></dt><dd class="<?= $pend ? 'pend' : '' ?>"><?= e($val) ?></dd></div><?php endforeach; ?></dl>
+      <div class="mock-calls"><?php foreach ($rows('land_mock_contacts', 2) as $n => [$rel, $nm]): ?>
+        <span class="mock-call <?= $n ? 'alt' : '' ?>"><?= icon('phone') ?> <span>Llamar a <?= e($rel) ?> <small><?= e($nm) ?></small></span></span><?php endforeach; ?></div>
+    </div>
+    <p class="mock-note"><?= $c('land_mock_note') ?></p></aside>
+  <div class="people-grid"><?php foreach ($rows('land_people', 3) as $i => [$kind, $who, $phrase]): $photo = Content::get('land_photo_' . ($i + 1)); $k = $kinds[$i % 5]; ?>
+    <article class="glass people-card reveal">
       <div class="art"><?php if (preg_match('#^(https?://|/)#', $photo)): ?><img src="<?= e($photo) ?>" alt="<?= e($who) ?>" loading="lazy"><?php else: echo person_art($k, $who); endif; ?></div>
       <div class="txt"><span class="kind"><?= e($kind) ?></span><h3><?= e($who) ?></h3><p><?= e($phrase) ?></p></div></article><?php endforeach; ?></div>
+  </div>
   <div class="sec-cta reveal"><a class="cta" href="<?= e($reg) ?>">Registrar a mi familiar</a><a class="nm-link" href="#planes">Ver paquetes y precios <?= icon('arrow') ?></a></div>
 </div></section>
 
