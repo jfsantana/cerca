@@ -26,6 +26,7 @@ $modules = [
     'types'          => ['admin'],
     'articles'       => ['admin', 'editor'],
     'shipments'      => ['admin', 'cobranza'],
+    'legal'          => [],           // solo superadmin
     'settings'       => [],           // solo superadmin
     'users'          => [],           // solo superadmin
     'audit'          => [],

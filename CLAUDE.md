@@ -129,6 +129,13 @@ crea datos con un correo/serie de prueba reconocible (`@example.com`, notas `TES
 - Un pedido ya pagado no se puede quitar desde la cuenta del cliente (lo gestiona el admin). El admin puede dar «Sin cargo» o asignar unidades directo sin cobro.
 - Reglas de reprice se disparan desde: `Articles::syncRequests` (registro, cuenta del cliente, alta en admin), pedidos/cancelación/condonación en la ficha del admin y cambio de paquete.
 
+## Acuerdos legales obligatorios (decisión del dueño)
+- Cuatro documentos versionados en BD (`legal_documents`: `terms`, `privacy`, `aup`, `health`; migración 009), editables solo por superadmin en **Admin → Acuerdos legales**. Cada cambio publica una **versión nueva**; las anteriores quedan archivadas.
+- Públicos en `/legal.php?d=terminos|privacidad|uso-aceptable|datos-sensibles` (enlazados desde el pie, el registro y el formulario de contacto). Variables `{{empresa}} {{correo}} {{sitio}}` salen de `settings`. Formato: `# ` sección, `- ` viñeta, línea en blanco = párrafo (`Legal::html`).
+- **Registro**: 3 casillas obligatorias (`accept_terms`, `accept_privacy`, `accept_health`; `templates/legal_checks.php`). `Legal::record()` guarda por cliente y documento: versión, huella SHA-256 del texto, fecha, huella de IP (`ip_hash`) y user-agent (`legal_acceptances`).
+- **Cuenta**: `cuenta/index.php` obliga a aceptar (`m=acuerdos`) cualquier documento vigente que el cliente no haya aceptado (clientes antiguos o versión nueva). Sin aceptar no puede usar la cuenta.
+- Los textos están redactados para Venezuela y **deben revisarse con un abogado** antes de operar comercialmente. Un archivo público nuevo (`legal.php`) necesita su enlace simbólico en `public_html` del servidor.
+
 ## Activación manual de registros (decisión del dueño)
 - Todo registro nuevo (público) queda **«En espera por activación»**: ficha `pending_review` + paquete `pending`. **No se envían datos de pago automáticamente**; solo un acuse (`registration_received`) y el enlace de acceso a «Mi cuenta». La cuenta del cliente no muestra las formas de pago hasta que el administrador las envíe.
 - El administrador (super admin) trabaja en **Admin → Por activar** (`src/admin/activations.php`, con contador en el menú): 1) revisa la ficha, 2) **Enviar instrucciones de pago** (plantilla `welcome`; el correo sale de inmediato, WhatsApp/SMS quedan en Notificaciones; se guarda `subscriptions.payment_sent_at/by`), 3) tras verificar el pago, **Verificar pago y activar** (`Billing::settleNow`: confirma el cobro, activa el paquete y todas sus fichas y avisa con `payment_received`), o **Descartar** (cancela el paquete y deja las fichas en borrador). Los pre-registros sin paquete se listan aparte para asignarles paquete.

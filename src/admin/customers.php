@@ -122,6 +122,8 @@ if ($id) {
 <label class="chk"><input type="checkbox" name="notify_scan" <?= $c['notify_scan'] ? 'checked' : '' ?>> Aviso cuando escaneen la ficha</label>
 <label class="chk"><input type="checkbox" name="notify_news" <?= $c['notify_news'] ? 'checked' : '' ?>> Novedades del servicio</label>
 <p class="muted">Consentimiento: <?= $c['consent_at'] ? e($c['consent_at']) : 'no registrado' ?></p>
+<?php $acc = Db::all('SELECT a.accepted_at, d.title, d.version FROM legal_acceptances a JOIN legal_documents d ON d.id = a.document_id WHERE a.customer_id = ? ORDER BY a.id', [$id]); ?>
+<p class="muted"><b>Acuerdos aceptados:</b> <?= $acc ? e(implode(' · ', array_map(fn ($x) => $x['title'] . ' v' . $x['version'] . ' (' . $x['accepted_at'] . ')', $acc))) : 'ninguno todavía (se le pedirá al entrar a su cuenta)' ?></p>
 <label>Notas internas</label><textarea name="notes"><?= e($c['notes']) ?></textarea><p><button class="btn">Guardar</button></p></form>
 
 <h2>Cuenta y dirección de envío</h2>

@@ -160,7 +160,7 @@ require __DIR__ . '/templates/public/head.php'; ?>
         <div><label for="c-topic">¿Sobre qué nos escribes?</label><select id="c-topic" name="topic"><?php foreach ($topics as $k => $l): ?><option value="<?= $k ?>" <?= ($cv['topic'] ?? 'info') === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></div></div>
         <label for="c-msg">Mensaje *</label><textarea id="c-msg" name="message" required minlength="10" maxlength="3000"><?= e($cv['message'] ?? '') ?></textarea>
         <?= Captcha::field('contacto') ?>
-        <label class="chk"><input type="checkbox" name="consent" required> Acepto que usen mis datos solo para responder a este mensaje.</label>
+        <label class="chk"><input type="checkbox" name="consent" required> Acepto que usen mis datos solo para responder a este mensaje, según la <a href="<?= e(Legal::url('privacy')) ?>" target="_blank" rel="noopener">Política de Privacidad</a>.</label>
         <button class="btn-main">Enviar mensaje <?= icon('arrow') ?></button></form></div>
   </div>
 </div></section>

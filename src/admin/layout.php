@@ -26,6 +26,7 @@ function admin_header(string $title, string $active = ''): void
         ['photos', 'Fotos de la landing', ['admin', 'editor']],
         ['types', 'Tipos de ficha', ['admin']],
         ['catalogs', 'Condiciones y campos', ['admin', 'editor']],
+        ['legal', 'Acuerdos legales', []],
         ['settings', 'Configuración', []],
         ['users', 'Administradores', []],
         ['audit', 'Bitácora', []],

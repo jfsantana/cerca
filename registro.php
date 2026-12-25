@@ -52,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     elseif ($hint = email_typo_hint($email)) { $errors[] = $hint; }
     if (!$phone) { $errors[] = 'Tu teléfono no es válido (ej.: 0412 285 2922).'; }
     if (post('whatsapp') !== '' && !$wa2) { $errors[] = 'Tu WhatsApp no es válido.'; }
-    if (!isset($_POST['consent'])) { $errors[] = 'Debes aceptar los términos y la política de privacidad.'; }
+    if (!Legal::checksOk($_POST)) { $errors[] = 'Para registrarte debes aceptar los Términos y Condiciones, la Política de Privacidad y el consentimiento de datos sensibles.'; }
     if (!Captcha::check('registro', post('captcha'))) { $errors[] = 'La verificación de la imagen no coincide. Inténtalo con la nueva imagen.'; }
     if (Db::val('SELECT COUNT(*) FROM customers WHERE consent_ip = ? AND created_at > DATE_SUB(NOW(), INTERVAL 1 HOUR)', [ip_hash()]) >= 5) {
         $errors[] = 'Demasiados registros desde tu conexión. Intenta más tarde.';
@@ -79,6 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'notify_billing' => 1, 'notify_scan' => isset($_POST['notify_scan']) ? 1 : 0, 'notify_news' => isset($_POST['notify_news']) ? 1 : 0,
                 'consent_at' => date('Y-m-d H:i:s'), 'consent_ip' => ip_hash(),
             ]);
+            Legal::record($cid);   // evidencia: versión, huella del texto, fecha y huella de conexión
             if ($wantsItems || $hasAddr) { Articles::saveAddress($cid, $addrIn); }
             $familySub = $plan && $plan['plan_kind'] === 'family' ? Billing::createSubscription($cid, (int) $plan['id'], null, count($parsed)) : 0;
             if ($familySub) { $subIds[] = $familySub; }
@@ -164,10 +165,8 @@ require __DIR__ . '/templates/public/head.php'; ?>
 <label>Punto de referencia</label><input name="addr_ref" value="<?= e($v['addr_ref'] ?? '') ?>">
 
 </div><div class="wiz-step" data-step="5" data-name="Confirmar"><h2>5. Confirmación</h2>
-<label class="chk"><input type="checkbox" name="consent" required> Acepto los <a href="#terminos" data-open="terminos">términos y la política de privacidad</a>, y confirmo que tengo autorización para publicar estos datos.</label>
-<details id="terminos" style="margin-top:10px"><summary>Ver términos y privacidad</summary><p style="white-space:pre-line"><?= e(Content::get('legal_privacy')) ?>
-
-<?= e(Content::get('legal_terms')) ?></p></details>
+<p class="muted">Para proteger a las personas de las fichas y a todas las partes, necesitamos que leas y aceptes estos acuerdos. Se abren en una pestaña nueva y puedes volver aquí sin perder lo que escribiste.</p>
+<?php require __DIR__ . '/templates/legal_checks.php'; ?>
 <?= Captcha::field('registro') ?>
 <button class="btn-main" id="wiz-submit"><?= $preReg ? 'Enviar pre-registro' : 'Enviar registro' ?></button></div></form>
 <script src="<?= e(web_path('assets/js/registro.js')) ?>" defer></script>
