@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $do = post('do'); $id = (int) post('id');
     $back = admin_url('articles', ['tab' => $tab]);
     if ($do === 'type_save') {
-        $d = ['name' => post('name'), 'description' => post('description') ?: null, 'price' => max(0, round((float) str_replace(',', '.', post('price', '0')), 2)), 'swap_price' => max(0, round((float) str_replace(',', '.', post('swap_price', '0')), 2)), 'sort_order' => (int) post('sort_order', '0'), 'is_active' => isset($_POST['is_active']) ? 1 : 0];
+        $d = ['name' => post('name'), 'description' => post('description') ?: null, 'price' => max(0, round((float) str_replace(',', '.', post('price', '0')), 2)), 'swap_price' => max(0, round((float) str_replace(',', '.', post('swap_price', '0')), 2)), 'supplier' => clean_line(post('supplier')) ?: null, 'cost' => max(0, round((float) str_replace(',', '.', post('cost', '0')), 2)), 'sort_order' => (int) post('sort_order', '0'), 'is_active' => isset($_POST['is_active']) ? 1 : 0];
         $code = preg_replace('/[^a-z0-9_]/', '', strtolower(post('code')));
         $img = $readImage($_FILES['image'] ?? []);
         if ($d['name'] === '' || (!$id && $code === '')) { flash('Nombre y código son obligatorios.', 'err'); }
@@ -67,11 +67,13 @@ admin_header('Artículos NFC', 'articles'); ?>
 
 <?php if ($tab === 'types'): ?>
 <p class="muted">Lo que el cliente puede elegir al registrarse (impresión 3D). La imagen se guarda en la base de datos.</p>
-<?php foreach (array_merge($types, [['id' => 0, 'code' => '', 'name' => '', 'description' => '', 'sort_order' => 9, 'is_active' => 1, 'image_data' => null, 'price' => '0.00', 'swap_price' => '0.00']]) as $t): ?>
+<?php foreach (array_merge($types, [['id' => 0, 'code' => '', 'name' => '', 'description' => '', 'sort_order' => 9, 'is_active' => 1, 'image_data' => null, 'price' => '0.00', 'swap_price' => '0.00', 'supplier' => '', 'cost' => '0.00']]) as $t): ?>
 <form method="post" enctype="multipart/form-data" class="card"><?= csrf_field() ?><input type="hidden" name="do" value="type_save"><input type="hidden" name="id" value="<?= (int) $t['id'] ?>">
 <div class="row"><div><label><?= $t['id'] ? 'Código' : 'Nuevo tipo · código' ?></label><input name="code" value="<?= e($t['code']) ?>" <?= $t['id'] ? 'readonly' : '' ?>></div><div><label>Nombre</label><input name="name" value="<?= e($t['name']) ?>"></div><div><label>Orden</label><input type="number" name="sort_order" value="<?= (int) $t['sort_order'] ?>"></div></div>
 <label>Descripción</label><textarea name="description" rows="2"><?= e($t['description']) ?></textarea>
 <div class="row"><div><label>Precio como artículo adicional</label><input name="price" inputmode="decimal" value="<?= e($t['price'] ?? '0.00') ?>"></div><div><label>Recargo por cambiarlo por el artículo incluido del plan</label><input name="swap_price" inputmode="decimal" value="<?= e($t['swap_price'] ?? '0.00') ?>"></div></div>
+<div class="row"><div><label>Proveedor (interno, no se muestra al cliente)</label><input name="supplier" maxlength="80" value="<?= e($t['supplier'] ?? '') ?>"></div><div><label>Costo del proveedor por unidad (interno)</label><input name="cost" inputmode="decimal" value="<?= e($t['cost'] ?? '0.00') ?>"></div>
+<div><label>Margen sobre el precio adicional</label><input value="<?= $t['id'] && (float) $t['price'] > 0 ? e(number_format((float) $t['price'] - (float) $t['cost'], 2) . ' (' . number_format(((float) $t['price'] - (float) $t['cost']) / (float) $t['price'] * 100, 0) . '%)') : '—' ?>" readonly></div></div>
 <div class="row"><div><label>Imagen (JPG/PNG/WebP, máx. 1 MB)</label><input type="file" name="image" accept="image/jpeg,image/png,image/webp"></div>
 <div><?php if ($t['image_data'] !== null || ($t['id'] && Db::val('SELECT image_data IS NOT NULL FROM article_types WHERE id = ?', [$t['id']]))): ?><img src="<?= e(web_path('media.php?a=' . (int) $t['id'])) ?>" alt="" style="height:70px;border-radius:8px"> <label class="chk"><input type="checkbox" name="remove_image"> Quitar imagen</label><?php endif; ?></div></div>
 <label class="chk"><input type="checkbox" name="is_active" <?= $t['is_active'] ? 'checked' : '' ?>> Disponible para elegir</label><p><button class="btn sm">Guardar</button></p></form>

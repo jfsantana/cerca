@@ -9,18 +9,25 @@ final class Billing
         return bin2hex(random_bytes(16));   // 32 hex, no adivinable
     }
 
-    /** Crea el paquete (suscripción) pendiente + cobro pendiente con el precio vigente del plan. */
-    public static function createSubscription(int $customerId, int $planId, ?float $price = null): int
+    /** Total del paquete: si el plan cobra por ficha (`price_per_profile`), precio × número de fichas; si no, el precio fijo. */
+    public static function planTotal(array $plan, int $profiles): float
+    {
+        return !empty($plan['price_per_profile']) ? round((float) $plan['price'] * max(1, $profiles), 2) : (float) $plan['price'];
+    }
+
+    /** Crea el paquete (suscripción) pendiente + cobro pendiente con el precio vigente del plan (× fichas si es por ficha). */
+    public static function createSubscription(int $customerId, int $planId, ?float $price = null, int $profiles = 1): int
     {
         $plan = Db::one('SELECT * FROM plans WHERE id = ?', [$planId]);
         if (!$plan) { throw new RuntimeException('Plan inexistente'); }
+        $total = $price ?? self::planTotal($plan, $profiles);
         $subId = Db::insert('subscriptions', [
             'customer_id' => $customerId, 'plan_id' => $planId,
-            'price' => $price ?? $plan['price'], 'currency' => $plan['currency'], 'status' => 'pending',
+            'price' => $total, 'currency' => $plan['currency'], 'status' => 'pending',
         ]);
         Db::insert('payments', [
             'subscription_id' => $subId, 'customer_id' => $customerId,
-            'amount' => $price ?? $plan['price'], 'currency' => $plan['currency'],
+            'amount' => $total, 'currency' => $plan['currency'],
             'status' => 'pending', 'due_date' => date('Y-m-d'),
         ]);
         return $subId;
@@ -79,12 +86,13 @@ final class Billing
     {
         $s = Db::one('SELECT * FROM subscriptions WHERE id = ?', [$subscriptionId]);
         if (!$s || Db::val("SELECT COUNT(*) FROM payments WHERE subscription_id = ? AND status = 'pending' AND kind = 'plan'", [$subscriptionId])) { return; }
-        $plan = Db::one('SELECT price, currency FROM plans WHERE id = ?', [$s['plan_id']]);
-        // La renovación usa el precio VIGENTE del plan y lo congela en la suscripción.
-        Db::update('subscriptions', ['price' => $plan['price'], 'currency' => $plan['currency']], 'id = ?', [$subscriptionId]);
+        $plan = Db::one('SELECT price, price_per_profile, currency FROM plans WHERE id = ?', [$s['plan_id']]);
+        // La renovación usa el precio VIGENTE del plan (× fichas actuales si es por ficha) y lo congela en la suscripción.
+        $total = self::planTotal($plan, (int) Db::val('SELECT COUNT(*) FROM profiles WHERE subscription_id = ?', [$subscriptionId]));
+        Db::update('subscriptions', ['price' => $total, 'currency' => $plan['currency']], 'id = ?', [$subscriptionId]);
         Db::insert('payments', [
             'subscription_id' => $subscriptionId, 'customer_id' => $s['customer_id'],
-            'amount' => $plan['price'], 'currency' => $plan['currency'],
+            'amount' => $total, 'currency' => $plan['currency'],
             'status' => 'pending', 'due_date' => $s['ends_at'],
         ]);
     }

@@ -41,7 +41,7 @@ if ($newFor) {
 <h2 style="margin-top:0">Paquete</h2>
 <select name="package"><option value="none">Sin paquete por ahora (asignar después)</option><?php foreach (Db::all("SELECT s.id, pl.name, pl.max_profiles FROM subscriptions s JOIN plans pl ON pl.id = s.plan_id WHERE s.customer_id = ? AND s.status <> 'cancelled'", [$newFor]) as $s): $free = Billing::freeSlots((int) $s['id']); if ($free < 1) { continue; } ?>
 <option value="s<?= (int) $s['id'] ?>">Agregar al paquete #<?= (int) $s['id'] ?> · <?= e($s['name']) ?> (<?= $free ?> cupo<?= $free > 1 ? 's' : '' ?>)</option><?php endforeach; ?>
-<?php foreach (Db::all('SELECT id, name, price, currency FROM plans ORDER BY sort_order, id') as $pl): ?><option value="p<?= (int) $pl['id'] ?>">Nuevo paquete: <?= e($pl['name']) ?> (<?= e(money($pl['price'], $pl['currency'])) ?>)</option><?php endforeach; ?></select>
+<?php foreach (Db::all('SELECT id, name, price, price_per_profile, currency FROM plans ORDER BY sort_order, id') as $pl): ?><option value="p<?= (int) $pl['id'] ?>">Nuevo paquete: <?= e($pl['name']) ?> (<?= e(money($pl['price'], $pl['currency'])) ?><?= $pl['price_per_profile'] ? ' por ficha' : '' ?>)</option><?php endforeach; ?></select>
 <div class="row"><div><label>Precio a medida del paquete nuevo (vacío = precio del plan; 0 = cortesía)</label><input name="price" inputmode="decimal"></div>
 <div><label>Método de pago</label><select name="method_id"><option value="">—</option><?php foreach (Db::all('SELECT id, name FROM payment_methods WHERE is_active = 1 ORDER BY sort_order') as $m): ?><option value="<?= (int) $m['id'] ?>"><?= e($m['name']) ?></option><?php endforeach; ?></select></div>
 <div><label>Referencia</label><input name="reference"></div></div>

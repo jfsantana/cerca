@@ -7,7 +7,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $data = [
         'code' => preg_replace('/[^a-z0-9_-]/', '', strtolower(post('code'))),
         'name' => post('name'), 'description' => post('description') ?: null, 'features' => post('features') ?: null,
-        'price' => $price, 'currency' => $cur,
+        'price' => $price, 'currency' => $cur, 'price_per_profile' => isset($_POST['price_per_profile']) ? 1 : 0,
         'duration_months' => max(1, min(60, (int) post('duration_months', '12'))),
         'grace_days' => max(0, min(90, (int) post('grace_days', '15'))),
         'plan_kind' => post('plan_kind') === 'family' ? 'family' : 'individual',
@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'is_active' => isset($_POST['is_active']) ? 1 : 0, 'is_featured' => isset($_POST['is_featured']) ? 1 : 0,
         'sort_order' => (int) post('sort_order', '0'),
     ];
-    if ($data['plan_kind'] === 'individual') { $data['min_profiles'] = $data['max_profiles'] = 1; }
+    if ($data['plan_kind'] === 'individual') { $data['min_profiles'] = $data['max_profiles'] = 1; $data['price_per_profile'] = 0; }
     if ($data['code'] === '' || $data['name'] === '' || $price < 0 || $data['min_profiles'] > $data['max_profiles']) {
         flash('Código, nombre, un precio válido y un rango de integrantes coherente son obligatorios.', 'err');
     } else {
@@ -44,14 +44,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 if (isset($_GET['id']) || isset($_GET['new'])) {
-    $p = $id ? Db::one('SELECT * FROM plans WHERE id = ?', [$id]) : ['code' => '', 'name' => '', 'description' => '', 'features' => '', 'price' => '0.00', 'currency' => Settings::get('default_currency', 'USD'), 'duration_months' => 12, 'grace_days' => 15, 'plan_kind' => 'individual', 'min_profiles' => 1, 'max_profiles' => 1, 'contact_only' => 0, 'included_type_id' => null, 'included_qty' => 1, 'is_active' => 0, 'is_featured' => 0, 'sort_order' => 0];
+    $p = $id ? Db::one('SELECT * FROM plans WHERE id = ?', [$id]) : ['code' => '', 'name' => '', 'description' => '', 'features' => '', 'price' => '0.00', 'price_per_profile' => 0, 'currency' => Settings::get('default_currency', 'USD'), 'duration_months' => 12, 'grace_days' => 15, 'plan_kind' => 'individual', 'min_profiles' => 1, 'max_profiles' => 1, 'contact_only' => 0, 'included_type_id' => null, 'included_qty' => 1, 'is_active' => 0, 'is_featured' => 0, 'sort_order' => 0];
     $p = $_POST ? array_merge($p ?? [], $_POST) : $p;
     admin_header($id ? 'Editar plan' : 'Nuevo plan', 'plans'); ?>
 <form method="post" class="card"><?= csrf_field() ?>
 <div class="row"><div><label>Código</label><input name="code" value="<?= e($p['code']) ?>" required></div><div><label>Nombre</label><input name="name" value="<?= e($p['name']) ?>" required></div></div>
 <label>Descripción corta</label><input name="description" value="<?= e($p['description']) ?>" maxlength="400">
 <label>Características (una por línea)</label><textarea name="features"><?= e($p['features']) ?></textarea>
-<div class="row"><div><label>Precio</label><input name="price" inputmode="decimal" value="<?= e($p['price']) ?>"></div>
+<div class="row"><div><label>Precio (por ficha si marcas la casilla de abajo)</label><input name="price" inputmode="decimal" value="<?= e($p['price']) ?>"></div>
 <div><label>Moneda</label><input name="currency" value="<?= e($p['currency']) ?>" maxlength="3"></div>
 <div><label>Duración (meses)</label><input type="number" name="duration_months" value="<?= e($p['duration_months']) ?>"></div>
 <div><label>Gracia tras vencer (días)</label><input type="number" name="grace_days" value="<?= e($p['grace_days']) ?>"></div>
@@ -62,6 +62,7 @@ if (isset($_GET['id']) || isset($_GET['new'])) {
 <div class="row"><div><label>Artículo base incluido (por ficha)</label><select name="included_type_id"><option value="">Ninguno</option><?php foreach (Db::all('SELECT id, name FROM article_types ORDER BY sort_order') as $at): ?><option value="<?= (int) $at['id'] ?>" <?= (int) $p['included_type_id'] === (int) $at['id'] ? 'selected' : '' ?>><?= e($at['name']) ?></option><?php endforeach; ?></select></div>
 <div><label>Cantidad incluida por ficha</label><input type="number" name="included_qty" value="<?= e($p['included_qty']) ?>" min="0" max="20"></div></div>
 <p class="muted">Si el cliente pide otro artículo en lugar del base se cobra el «recargo por cambio» de ese artículo; los demás se cobran como «adicionales» (precios en Artículos NFC → Catálogo).</p>
+<label class="chk"><input type="checkbox" name="price_per_profile" <?= !empty($p['price_per_profile']) ? 'checked' : '' ?>> El precio es <b>por ficha</b> (solo planes familiares): el paquete cobra precio × número de fichas registradas</label>
 <label class="chk"><input type="checkbox" name="is_active" <?= !empty($p['is_active']) ? 'checked' : '' ?>> Visible en la página pública (para contratar requiere precio mayor a 0)</label>
 <label class="chk"><input type="checkbox" name="contact_only" <?= !empty($p['contact_only']) ? 'checked' : '' ?>> Solo por contacto con el administrador (no se contrata en línea; se muestra «Contactar»)</label>
 <label class="chk"><input type="checkbox" name="is_featured" <?= !empty($p['is_featured']) ? 'checked' : '' ?>> Destacado</label>
@@ -76,7 +77,7 @@ admin_header('Planes y precios', 'plans'); ?>
 <p><a class="btn" href="<?= e(admin_url('plans', ['new' => 1])) ?>">+ Nuevo plan</a></p>
 <div class="tw"><table><tr><th>Plan</th><th>Integrantes</th><th>Precio</th><th>Duración</th><th>Gracia</th><th>Suscripciones</th><th>Estado</th><th></th></tr>
 <?php foreach (Db::all("SELECT p.*, (SELECT COUNT(*) FROM subscriptions s WHERE s.plan_id=p.id AND s.status IN ('active','grace')) subs FROM plans p ORDER BY sort_order, id") as $r): ?>
-<tr><td><b><?= e($r['name']) ?></b><br><small class="muted"><?= e($r['code']) ?> · <?= $r['plan_kind'] === 'family' ? 'familiar' : 'individual' ?></small></td><td><?= $r['plan_kind'] === 'individual' ? '1' : (int) $r['min_profiles'] . '–' . (int) $r['max_profiles'] . ($r['contact_only'] ? '+' : '') ?></td><td><?= $r['contact_only'] ? '<i>a convenir</i>' : e(money($r['price'], $r['currency'])) ?></td><td><?= (int) $r['duration_months'] ?> meses</td><td><?= (int) $r['grace_days'] ?> d</td><td><?= (int) $r['subs'] ?></td>
+<tr><td><b><?= e($r['name']) ?></b><br><small class="muted"><?= e($r['code']) ?> · <?= $r['plan_kind'] === 'family' ? 'familiar' : 'individual' ?></small></td><td><?= $r['plan_kind'] === 'individual' ? '1' : (int) $r['min_profiles'] . '–' . (int) $r['max_profiles'] . ($r['contact_only'] ? '+' : '') ?></td><td><?= $r['contact_only'] ? '<i>a convenir</i>' : e(money($r['price'], $r['currency'])) . ($r['price_per_profile'] ? ' <small class="muted">por ficha</small>' : '') ?></td><td><?= (int) $r['duration_months'] ?> meses</td><td><?= (int) $r['grace_days'] ?> d</td><td><?= (int) $r['subs'] ?></td>
 <td><?= $r['is_active'] ? status_badge('active') : '<span class="badge">Oculto</span>' ?></td><td><a class="btn sm" href="<?= e(admin_url('plans', ['id' => $r['id']])) ?>">Editar</a></td></tr>
 <?php endforeach; ?></table></div>
 <?php admin_footer();

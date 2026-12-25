@@ -80,7 +80,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'consent_at' => date('Y-m-d H:i:s'), 'consent_ip' => ip_hash(),
             ]);
             if ($wantsItems || $hasAddr) { Articles::saveAddress($cid, $addrIn); }
-            $familySub = $plan && $plan['plan_kind'] === 'family' ? Billing::createSubscription($cid, (int) $plan['id']) : 0;
+            $familySub = $plan && $plan['plan_kind'] === 'family' ? Billing::createSubscription($cid, (int) $plan['id'], null, count($parsed)) : 0;
             if ($familySub) { $subIds[] = $familySub; }
             foreach ($parsed as [$data, $contacts, $conds, $med, $items]) {
                 $sub = $familySub ?: ($plan ? Billing::createSubscription($cid, (int) $plan['id']) : null);   // individual: un paquete por ficha
@@ -131,7 +131,7 @@ require __DIR__ . '/templates/public/head.php'; ?>
 <?php if ($preReg): ?><div class="plan-pick" style="cursor:default"><span><b>Pre-registro</b><br><small class="muted">Los paquetes y precios se están definiendo. Registra tus fichas y datos de contacto: te escribiremos con el paquete que corresponda y las formas de pago.</small></span></div><?php endif; ?>
 <?php foreach ($buyable as $i => $p): $range = $p['plan_kind'] === 'individual' ? 'Cada ficha es un paquete independiente' : 'De ' . (int) $p['min_profiles'] . ' a ' . (int) $p['max_profiles'] . ' integrantes en un solo paquete'; ?>
 <label class="plan-pick"><input type="radio" name="plan_id" value="<?= (int) $p['id'] ?>" data-inc="<?= (int) $p['included_type_id'] ?>" data-incqty="<?= (int) $p['included_qty'] ?>" data-kind="<?= e($p['plan_kind']) ?>" data-min="<?= (int) $p['min_profiles'] ?>" data-max="<?= $p['plan_kind'] === 'individual' ? MAX_PERSONS_INDIVIDUAL : (int) $p['max_profiles'] ?>" <?= ((int) post('plan_id') === (int) $p['id'] || (!post('plan_id') && $i === 0)) ? 'checked' : '' ?>>
-<span><b><?= e($p['name']) ?> · <?= e(money($p['price'], $p['currency'])) ?> / <?= (int) $p['duration_months'] === 12 ? 'año' : (int) $p['duration_months'] . ' meses' ?><?= $p['plan_kind'] === 'individual' ? ' por ficha' : '' ?></b><br><small class="muted"><?= e($range) ?><?= $p['inc_name'] && $p['included_qty'] ? ' · Incluye ' . (int) $p['included_qty'] . ' ' . e($p['inc_name']) . ' por ficha' : '' ?></small></span></label><?php endforeach; ?>
+<span><b><?= e($p['name']) ?> · <?= e(money($p['price'], $p['currency'])) ?> / <?= (int) $p['duration_months'] === 12 ? 'año' : (int) $p['duration_months'] . ' meses' ?><?= ($p['plan_kind'] === 'individual' || $p['price_per_profile']) ? ' por ficha' : '' ?></b><br><small class="muted"><?= e($range) ?><?= $p['inc_name'] && $p['included_qty'] ? ' · Incluye ' . (int) $p['included_qty'] . ' ' . e($p['inc_name']) . ' por ficha' : '' ?></small></span></label><?php endforeach; ?>
 <?php foreach ($contactOnly as $p): ?><div class="plan-pick" style="cursor:default"><span><b><?= e($p['name']) ?></b><br><small class="muted"><?= e($p['description']) ?> <?php if ($wa): ?><a href="<?= e('https://wa.me/' . $wa . '?text=' . rawurlencode('Hola, necesito un paquete para más de 20 integrantes.')) ?>" target="_blank" rel="noopener">Contactar al administrador</a><?php else: ?>Contacta al administrador.<?php endif; ?></small></span></div><?php endforeach; ?>
 
 </div><div class="wiz-step" data-step="2" data-name="Tus datos"><h2>2. Tus datos (para cobros y avisos)</h2>

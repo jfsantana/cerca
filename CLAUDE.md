@@ -48,7 +48,7 @@ Crea la BD, aplica `schema.sql` (línea base v1, **no se edita más**) + `seed.s
   `profile_conditions` ↔ `condition_types`, `profile_medical` ↔ `medical_fields`; ambos catálogos tienen `applies_to` (all/person/pet) y son editables.
 - **Paquetes**: `plans` (`plan_kind` individual|family, `min_profiles`..`max_profiles`, precio/moneda/duración/gracia, `contact_only`) → `subscriptions` (el paquete del cliente; **precio congelado al contratar**) → `payments`.
   Una ficha pertenece a un paquete vía `profiles.subscription_id`. Individual = 1 ficha por paquete (N fichas ⇒ N paquetes). Familiar = una suscripción que cubre varias fichas hasta `max_profiles` (`Billing::freeSlots`).
-  Escalas familiares sembradas: 1–4, 5–10, 11–15, 16–20 (el pedido original decía «0-4, 5-10, 10-15, 15-20»; se interpretó sin solapes) y «más de 20» = `contact_only` (cotiza el administrador).
+  **Precio por ficha (decisión del dueño, migración 008):** `plans.price_per_profile=1` ⇒ `price` es por ficha y el paquete cobra precio × nº de fichas (`Billing::planTotal`). Escalas vigentes: Individual 20 USD · Familiar 2–4 = 18 c/u · 5–10 = 16 c/u · más de 10 = `contact_only` (cotiza el administrador). Los planes 11–15 y 16–20 quedan ocultos. Al registrarse se cobra × fichas registradas; al renovar × fichas actuales. Si el admin agrega fichas a un paquete ya creado, el total no se recalcula solo: se ajusta el precio del paquete a mano.
 - `notification_templates` (código+canal; variables `{{nombre}} {{ficha}} {{plan}} {{monto}} {{moneda}} {{vence}} {{dias}} {{metodos_pago}} {{url_ficha}}`) → `notifications` (cola).
 - `site_content` (CMS de textos), `settings` (clave/valor, incl. SMTP), `audit_log`, `scan_events`.
 
@@ -122,7 +122,7 @@ crea datos con un correo/serie de prueba reconocible (`@example.com`, notas `TES
 
 ## Precios de artículos (decisión del dueño)
 - Cada **plan** trae un **artículo base incluido por ficha** (`plans.included_type_id` + `included_qty`; hoy: 1 llavero en todos los planes en línea; se cambia en Planes y precios).
-- Cada **tipo de artículo** tiene dos precios (`article_types.price` = adicional, `swap_price` = recargo por pedirlo **en lugar del** incluido). Todo en 0 hasta que el dueño los fije; se asume la misma moneda del paquete (USD).
+- Cada **tipo de artículo** guarda además, solo para uso interno, `supplier` (proveedor) y `cost` (costo por unidad); el admin ve el margen en Artículos NFC → Catálogo. Tiene dos precios (`article_types.price` = adicional, `swap_price` = recargo por pedirlo **en lugar del** incluido). Todo en 0 hasta que el dueño los fije; se asume la misma moneda del paquete (USD).
 - `Articles::reprice(profileId)` cotiza los pedidos de la ficha: el base ⇒ `included` (0); otro tipo usando el cupo del base ⇒ `swap`; el resto ⇒ `extra`. No toca pedidos ya pagados ni `waived` (condonados por el admin).
   Sin paquete aún (pre-registro / ficha sin paquete) quedan sin cotizar y se cotizan al asignar el paquete (`Articles::repriceMoved`).
 - `Articles::syncPayment(subId)` mantiene **un cobro pendiente `kind='articles'`** por paquete con la suma de lo no pagado (se actualiza o desaparece solo). Los cobros `kind='plan'` activan/renuevan el paquete; los de artículos **no** (`Billing::confirmPayment`).
