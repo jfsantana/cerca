@@ -8,8 +8,10 @@ require dirname(__DIR__) . '/config/config.php';
 $cfg = (static function () { $GLOBALS['config'] = require dirname(__DIR__) . '/config/config.php'; return $GLOBALS['config']; })();
 $opts = getopt('', ['admin-pass:', 'admin-user::']);
 $user = $opts['admin-user'] ?? 'jsantana';
-$pass = $opts['admin-pass'] ?? null;
-if (!$pass) { fwrite(STDERR, "Falta --admin-pass\n"); exit(1); }
+// La clave puede venir por la variable de entorno CERCA_ADMIN_PASS (no queda visible en la lista de procesos).
+$pass = $opts['admin-pass'] ?? (getenv('CERCA_ADMIN_PASS') ?: null);
+if (!$pass) { fwrite(STDERR, "Falta la clave: usa la variable CERCA_ADMIN_PASS o --admin-pass\n"); exit(1); }
+if (strlen($pass) < 12) { fwrite(STDERR, "La clave debe tener al menos 12 caracteres\n"); exit(1); }
 
 $d = $cfg['db'];
 $pdo = new PDO("mysql:host={$d['host']};port={$d['port']};charset=utf8mb4", $d['user'], $d['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
