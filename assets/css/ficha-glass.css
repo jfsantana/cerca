@@ -1,0 +1,60 @@
+/* Ficha pública: Gradient Mesh + Glassmorphism + Neumorphism + Bento. Se carga después de ficha.css. */
+:root { --nm: #e7eee1; --nm-dark: rgba(140, 158, 134, .5); --nm-light: rgba(255, 255, 255, .95); --glass: rgba(255, 255, 255, .55); --glass-line: rgba(255, 255, 255, .75); --glass-shadow: 0 10px 34px rgba(25, 62, 60, .13); }
+body {
+    background-color: #eef3e6;
+    background-image:
+        radial-gradient(at 10% 6%, rgba(222, 242, 154, .95) 0, transparent 46%),
+        radial-gradient(at 90% 8%, rgba(126, 211, 198, .8) 0, transparent 44%),
+        radial-gradient(at 85% 52%, rgba(255, 200, 162, .65) 0, transparent 42%),
+        radial-gradient(at 6% 66%, rgba(190, 178, 240, .5) 0, transparent 42%),
+        radial-gradient(at 50% 100%, rgba(126, 211, 198, .55) 0, transparent 48%);
+    background-attachment: fixed;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .panel, .hero, .personal-note, .priority-call { background: rgba(255, 255, 255, .92) !important; } }
+
+.site-header { position: sticky; top: 0; z-index: 30; background: rgba(25, 62, 60, .74); -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%); }
+
+/* Cristal */
+.panel, .hero, .personal-note, .privacy-panel, .email-panel, .footer, .backup-note {
+    background: var(--glass); -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%);
+    border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow), inset 0 1px 0 rgba(255, 255, 255, .8);
+}
+.hero { background: linear-gradient(150deg, rgba(222, 242, 154, .55), rgba(255, 255, 255, .5)); }
+.personal-note { border-style: solid; border-radius: 22px; }
+.urgent-notice { background: rgba(255, 233, 205, .62); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, .7); border-radius: 22px; box-shadow: var(--glass-shadow); }
+.contact-panel { background: linear-gradient(160deg, rgba(25, 62, 60, .9), rgba(35, 100, 92, .82)); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border: 1px solid rgba(255, 255, 255, .2); box-shadow: 0 16px 40px rgba(25, 62, 60, .28), inset 0 1px 0 rgba(255, 255, 255, .25); }
+.avatar { background: linear-gradient(145deg, #e9f8b6, #cfe888); box-shadow: 8px 8px 16px rgba(120, 150, 70, .35), -6px -6px 14px rgba(255, 255, 255, .9); border-color: transparent; }
+
+/* Bento: contactos prioritarios */
+.priority-grid { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+.priority-call { background: var(--glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid var(--glass-line); border-radius: 22px; padding: 14px; min-height: 84px; box-shadow: 6px 6px 14px var(--nm-dark), -6px -6px 14px var(--nm-light); transition: transform .2s, box-shadow .2s; }
+.priority-call:first-child { grid-column: 1 / -1; background: linear-gradient(145deg, rgba(222, 242, 154, .75), rgba(255, 255, 255, .6)); }
+.priority-call:hover { transform: translateY(-2px); }
+.priority-call:active { box-shadow: inset 4px 4px 8px var(--nm-dark), inset -4px -4px 8px var(--nm-light); transform: none; }
+
+/* Bento: datos médicos */
+.medical-grid { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; grid-auto-flow: dense; margin-top: 22px; }
+.medical-grid > div { border: 1px solid var(--glass-line); border-radius: 20px; padding: 18px; background: rgba(255, 255, 255, .5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: inset 1px 1px 0 rgba(255, 255, 255, .9), 0 6px 16px rgba(25, 62, 60, .07); }
+.medical-grid > div:nth-child(3n+1) { grid-column: span 2; background: linear-gradient(145deg, rgba(222, 242, 154, .5), rgba(255, 255, 255, .55)); }
+.medical-grid dt { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #3f6a5c; }
+.medical-grid dd { font-size: 15px; margin-top: 8px; color: var(--ink); }
+.medical-grid dd.pending { color: #8a6422; font-style: italic; }
+@media (max-width: 560px) { .medical-grid > div:nth-child(3n+1) { grid-column: auto; } }
+.medical-warning { background: rgba(255, 255, 255, .5); border-radius: 16px; margin-top: 16px; }
+
+/* Neumorfismo en botones */
+.button { border: 0; border-radius: 18px; box-shadow: 7px 7px 14px rgba(0, 0, 0, .28), -5px -5px 12px rgba(255, 255, 255, .12); transition: transform .2s, box-shadow .2s; }
+.button:hover { transform: translateY(-2px); }
+.button:active { transform: none; box-shadow: inset 4px 4px 9px rgba(0, 0, 0, .3), inset -3px -3px 8px rgba(255, 255, 255, .15); }
+.button-lime { background: linear-gradient(145deg, #e9f8b6, #cfe888); color: #193e3c; }
+.button-outline { background: var(--nm); color: var(--forest); box-shadow: 7px 7px 14px var(--nm-dark), -7px -7px 14px var(--nm-light); }
+.button-outline:active { box-shadow: inset 5px 5px 10px var(--nm-dark), inset -5px -5px 10px var(--nm-light); }
+.hero-link { background: var(--nm); border: 0; border-radius: 18px; padding: 16px 20px; box-shadow: 6px 6px 12px var(--nm-dark), -6px -6px 12px var(--nm-light); }
+.hero-link:active { box-shadow: inset 4px 4px 8px var(--nm-dark), inset -4px -4px 8px var(--nm-light); }
+.profile-tags .autism-tag { background: var(--nm); border: 0; border-radius: 14px; box-shadow: 4px 4px 8px var(--nm-dark), -4px -4px 8px var(--nm-light); }
+.feature-icon { background: var(--nm); box-shadow: 4px 4px 8px var(--nm-dark), -4px -4px 8px var(--nm-light); border-radius: 14px; }
+
+/* Barra inferior móvil en cristal */
+.mobile-actions { background: rgba(255, 255, 255, .6); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-top: 1px solid var(--glass-line); }
+.footer { border-radius: 24px; margin-bottom: 20px; padding: 24px 28px; }
+.guide-dialog { background: rgba(255, 255, 255, .85); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }

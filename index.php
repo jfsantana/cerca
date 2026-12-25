@@ -1,0 +1,169 @@
+<?php
+declare(strict_types=1);
+require __DIR__ . '/src/bootstrap.php';
+require __DIR__ . '/templates/public/icons.php';
+require __DIR__ . '/templates/public/people.php';
+
+$plans = Db::all('SELECT pl.*, (SELECT name FROM article_types WHERE id = pl.included_type_id) inc_name FROM plans pl WHERE is_active = 1 AND (price > 0 OR contact_only = 1) ORDER BY sort_order, id');
+$wa = preg_replace('/\D/', '', Settings::get('support_whatsapp'));
+$reg = web_path('registro.php');
+
+/** Líneas "a|b|c" de un bloque de site_content → arreglo de arreglos con $n columnas. */
+$rows = static fn (string $key, int $n): array => array_values(array_map(
+    static fn (string $l): array => array_pad(array_map('trim', explode('|', $l, $n)), $n, ''),
+    array_filter(array_map('trim', explode("\n", Content::get($key))), static fn ($l) => $l !== '')));
+$c = static fn (string $k): string => e(Content::get($k));
+
+// ---- Contáctanos (formulario con captcha, honeypot, tiempo mínimo y límite por conexión) ----
+$topics = ['info' => 'Quiero más información', 'group' => 'Familia o grupo grande (más de 20 fichas)', 'org' => 'Institución, colegio o empresa', 'support' => 'Soporte sobre mi servicio', 'other' => 'Otro tema'];
+$cErr = []; $cv = [];
+$cOk = !empty($_SESSION['contact_ok']); unset($_SESSION['contact_ok']);
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && post('form') === 'contacto') {
+    csrf_check();
+    $cv = $_POST;
+    if (post('website') !== '') { exit; }                                            // honeypot
+    $name = mb_substr(clean_line(post('name')), 0, 140); $email = mb_strtolower(post('email'));
+    $phone = post('phone') !== '' ? mb_substr(clean_line(post('phone')), 0, 40) : null;
+    $topic = array_key_exists(post('topic'), $topics) ? post('topic') : 'info';
+    $msg = mb_substr(clean_text(post('message')), 0, 3000);
+    $ipHash = ip_hash();
+    if ($name === '') { $cErr[] = 'Escribe tu nombre.'; }
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) { $cErr[] = 'Tu correo no es válido.'; }
+    if (mb_strlen($msg) < 10) { $cErr[] = 'Cuéntanos un poco más en el mensaje (mínimo 10 caracteres).'; }
+    if (!isset($_POST['consent'])) { $cErr[] = 'Debes aceptar que usemos tus datos para responderte.'; }
+    if (time() - (int) ($_SESSION['contact_t'] ?? 0) < 3) { $cErr[] = 'Envío demasiado rápido. Intenta de nuevo.'; }
+    if (!Captcha::check('contacto', post('captcha'))) { $cErr[] = 'La verificación de la imagen no coincide. Inténtalo con la nueva imagen.'; }
+    if (!$cErr && Db::val('SELECT COUNT(*) FROM contact_messages WHERE ip_hash = ? AND created_at > DATE_SUB(NOW(), INTERVAL 1 HOUR)', [$ipHash]) >= 5) {
+        $cErr[] = 'Has enviado varios mensajes seguidos. Intenta más tarde o escríbenos por WhatsApp.';
+    }
+    if (!$cErr) {
+        $id = Db::insert('contact_messages', ['full_name' => $name, 'email' => $email, 'phone' => $phone, 'topic' => $topic, 'message' => $msg, 'ip_hash' => $ipHash]);
+        $body = "Nuevo mensaje desde la sección Contáctanos de " . Settings::get('site_name', 'CERCA') . "\n\nNombre: $name\nCorreo: $email\nTeléfono: " . ($phone ?? '—') . "\nTema: " . $topics[$topic] . "\n\n$msg\n";
+        $to = Settings::get('contact_email', 'venecode.contact@gmail.com');
+        try { $err = Mailer::send($to, 'CERCA · Contacto: ' . $topics[$topic], $body); } catch (Throwable $e) { $err = $e->getMessage(); }
+        if ($err) { Db::update('contact_messages', ['mail_error' => mb_substr($err, 0, 250)], 'id = ?', [$id]); log_error('contacto #' . $id . ': ' . $err); }
+        $_SESSION['contact_ok'] = 1;
+        redirect(web_path('index.php') . '#contacto');
+    }
+}
+$_SESSION['contact_t'] = time();
+
+$title = 'Identificación digital NFC para personas y mascotas';
+$metaDescription = Content::get('home_subtitle');
+$onHome = true;
+$picks = $rows('land_pick', 3);
+$firstPick = $picks[0] ?? ['', '', 'child'];
+$kinds = ['child', 'elder', 'teen', 'pet', 'adult'];
+$bPattern = [6, 3, 3, 3, 3, 6];
+require __DIR__ . '/templates/public/head.php'; ?>
+
+<section class="hero-land"><div class="shell"><div class="hero-grid">
+  <div>
+    <span class="eyebrow-pill glass"><?= icon('shield') ?> <?= $c('land_eyebrow') ?></span>
+    <h1 style="margin-top:20px"><?= e(Content::get('home_title')) ?></h1>
+    <p class="lead"><?= e(Content::get('home_subtitle')) ?></p>
+    <div class="hero-actions"><a class="cta" href="<?= e($reg) ?>">Proteger a los míos <?= icon('arrow') ?></a><a class="nm-btn" href="#planes">Ver paquetes y precios</a></div>
+    <p class="hero-note"><?= icon('info') ?> <?= $c('land_hero_note') ?></p>
+    <?php if ($picks): ?><div class="pick glass" role="group" aria-labelledby="pick-t"><p class="pick-title" id="pick-t"><?= $c('land_pick_title') ?></p>
+      <div class="pick-row"><?php foreach ($picks as $i => [$lab, $m, $k]): ?><button type="button" class="nm-chip" data-pick data-msg="<?= e($m) ?>" data-kind="<?= e($k) ?>" aria-pressed="<?= $i === 0 ? 'true' : 'false' ?>"><?= e($lab) ?></button><?php endforeach; ?></div>
+      <p class="pick-msg" id="pick-msg" aria-live="polite"><?= e($firstPick[1]) ?></p></div><?php endif; ?>
+  </div>
+  <div class="stage" aria-hidden="true">
+    <span class="blob b1" data-speed=".05"></span><span class="blob b2" data-speed=".12"></span><span class="blob b3" data-speed=".2"></span>
+    <div class="float f-two" data-speed=".08"><div class="glass"><?= person_art('elder') ?></div></div>
+    <div class="float f-main" data-speed=".03"><div class="glass" data-pick-art><?php foreach ($kinds as $i => $k): ?><div data-kind="<?= $k ?>" <?= $k === ($firstPick[2] ?: 'child') ? '' : 'hidden' ?>><?= person_art($k) ?></div><?php endforeach; ?></div></div>
+    <div class="float f-three" data-speed=".15"><div class="glass"><?= person_art('pet') ?></div></div>
+    <div class="float f-badge" data-speed=".1"><div class="glass"><b>Ficha abierta</b>Alguien acaba de escanear el tag.</div></div>
+    <div class="float f-call" data-speed=".06"><div class="glass"><span class="dot"><?= icon('phone') ?></span><span><b>Llamando a mamá…</b><br>un toque y listo.</span></div></div>
+  </div>
+</div>
+<div class="trust glass reveal"><span><?= icon('shield') ?> Sin aplicación</span><span><?= icon('shield') ?> Sin baterías</span><span><?= icon('shield') ?> Sin contraseñas para quien ayuda</span><span><?= icon('shield') ?> Tú controlas los datos</span></div>
+</div></section>
+
+<section class="sec" id="personas"><div class="shell">
+  <div class="sec-head reveal"><span class="eyebrow">PARA TODA LA FAMILIA</span><h2><?= $c('land_people_title') ?></h2><p><?= $c('land_people_sub') ?></p></div>
+  <div class="bento"><?php foreach ($rows('land_people', 3) as $i => [$kind, $who, $phrase]): $photo = Content::get('land_photo_' . ($i + 1)); $k = $kinds[$i % 5]; ?>
+    <article class="glass people-card reveal <?= $i === 0 ? 's6 tall' : ($i < 3 ? 's3' : 's4') ?>">
+      <div class="art"><?php if (preg_match('#^(https?://|/)#', $photo)): ?><img src="<?= e($photo) ?>" alt="<?= e($who) ?>" loading="lazy"><?php else: echo person_art($k, $who); endif; ?></div>
+      <div class="txt"><span class="kind"><?= e($kind) ?></span><h3><?= e($who) ?></h3><p><?= e($phrase) ?></p></div></article><?php endforeach; ?></div>
+  <div class="sec-cta reveal"><a class="cta" href="<?= e($reg) ?>">Registrar a mi familiar</a><a class="nm-link" href="#planes">Ver paquetes y precios <?= icon('arrow') ?></a></div>
+</div></section>
+
+<section class="sec" id="empatia"><div class="shell"><div class="bento">
+  <div class="glass dark s5 reveal" style="padding:34px"><span class="eyebrow" style="color:#d4e6b3">LO SABEMOS</span><h2 style="font-size:clamp(26px,3.4vw,38px);letter-spacing:-1px;line-height:1.12;margin-top:12px;font-weight:750"><?= $c('land_worry_title') ?></h2><p class="worry-close" style="color:#e4efe9"><?= $c('land_worry_close') ?></p><a class="cta" style="margin-top:22px" href="<?= e($reg) ?>">Quiero esa tranquilidad</a></div>
+  <div class="s7 worry-quotes reveal" style="padding:0"><?php foreach (array_filter(array_map('trim', explode("\n", Content::get('land_worry')))) as $q): ?><blockquote class="glass"><?= e($q) ?></blockquote><?php endforeach; ?></div>
+</div></div></section>
+
+<section class="sec" id="beneficios"><div class="shell">
+  <div class="sec-head reveal"><span class="eyebrow">BENEFICIOS</span><h2><?= $c('land_benefits_title') ?></h2></div>
+  <div class="bento"><?php foreach ($rows('land_benefits', 3) as $i => [$ic, $t, $tx]): $span = $bPattern[$i % 6]; ?>
+    <article class="glass tile reveal s<?= $span ?> <?= $i === 0 ? 'feature hot' : ($span === 6 ? 'feature' : '') ?>"><span class="ico"><?= icon($ic) ?></span><h3><?= e($t) ?></h3><p><?= e($tx) ?></p></article><?php endforeach; ?></div>
+  <div class="sec-cta reveal"><a class="cta" href="<?= e($reg) ?>">Quiero estos beneficios</a><a class="nm-link" href="#planes">Ver paquetes y precios <?= icon('arrow') ?></a></div>
+</div></section>
+
+<section class="sec" id="como-funciona"><div class="shell">
+  <div class="sec-head reveal"><span class="eyebrow">CÓMO FUNCIONA</span><h2><?= $c('land_steps_title') ?></h2></div>
+  <div class="bento"><?php foreach ($rows('land_steps', 2) as $i => [$t, $tx]): ?>
+    <article class="glass tile reveal s3"><span class="step-num"><?= $i + 1 ?></span><h3><?= e($t) ?></h3><p><?= e($tx) ?></p></article><?php endforeach; ?></div>
+  <div class="sec-cta reveal"><a class="cta" href="<?= e($reg) ?>">Empezar ahora</a><a class="nm-link" href="#planes">Ver paquetes y precios <?= icon('arrow') ?></a></div>
+</div></section>
+
+<section class="sec" id="por-que"><div class="shell">
+  <div class="sec-head reveal"><span class="eyebrow">EL POR QUÉ</span><h2><?= $c('land_why_title') ?></h2></div>
+  <div class="bento"><?php foreach ($rows('land_why', 2) as $i => [$t, $tx]): ?>
+    <article class="glass tile reveal s6 <?= $i === 0 ? 'hot feature' : '' ?>"><h3><?= e($t) ?></h3><p><?= e($tx) ?></p></article><?php endforeach; ?></div>
+  <div class="sec-cta reveal"><a class="cta" href="<?= e($reg) ?>">Protegerlos hoy</a><a class="nm-link" href="#planes">Ver paquetes y precios <?= icon('arrow') ?></a></div>
+</div></section>
+
+<section class="sec" id="experiencias"><div class="shell">
+  <div class="sec-head reveal"><span class="eyebrow">ASÍ SE VIVE</span><h2><?= $c('land_stories_title') ?></h2><p>Escenarios ilustrativos de cómo ayuda CERCA en el día a día.</p></div>
+  <div class="bento"><?php foreach ($rows('land_stories', 3) as [$t, $s, $r]): ?>
+    <article class="glass tile story reveal s4"><p class="scene"><?= e($t) ?></p><p style="margin-top:10px"><?= e($s) ?></p><p class="result"><?= icon('heart') ?> <?= e($r) ?></p></article><?php endforeach; ?></div>
+  <div class="sec-cta reveal"><a class="cta" href="<?= e($reg) ?>">Quiero que me pase a mí… antes de que haga falta</a><a class="nm-link" href="#planes">Ver paquetes y precios <?= icon('arrow') ?></a></div>
+</div></section>
+
+<section class="sec" id="planes"><div class="shell">
+  <div class="sec-head reveal"><span class="eyebrow">PAQUETES ANUALES</span><h2><?= $c('land_plans_title') ?></h2><p><?= $c('land_plans_sub') ?></p></div>
+  <?php if ($plans): ?><div class="plans reveal"><?php foreach ($plans as $p): ?><div class="plan <?= $p['is_featured'] ? 'featured' : '' ?>"><?php if ($p['is_featured']): ?><span class="plan-badge">Más elegido</span><?php endif; ?><h3><?= e($p['name']) ?></h3>
+<?php if ($p['contact_only']): ?><div class="price" style="font-size:22px">Cotización a medida</div>
+<?php else: ?><div class="price"><?= e(number_format((float) $p['price'], 2, ',', '.')) ?> <small><?= e($p['currency']) ?> / <?= (int) $p['duration_months'] === 12 ? 'año' : (int) $p['duration_months'] . ' meses' ?><?= $p['plan_kind'] === 'individual' ? ' por ficha' : '' ?></small></div><?php endif; ?>
+<p class="muted"><?= e($p['description']) ?></p>
+<ul><?php if ($p['inc_name'] && $p['included_qty'] && !$p['contact_only']): ?><li><b>Incluye <?= (int) $p['included_qty'] ?> <?= e($p['inc_name']) ?> por ficha</b> (otros artículos: costo adicional)</li><?php endif; ?><?php foreach (array_filter(array_map('trim', explode("\n", (string) $p['features']))) as $f): ?><li><?= e($f) ?></li><?php endforeach; ?></ul>
+<?php if ($p['contact_only']): ?><a class="cta" href="#contacto">Hablar con nosotros</a>
+<?php else: ?><a class="cta" href="<?= e($reg) ?>">Elegir este paquete</a><?php endif; ?></div><?php endforeach; ?></div>
+  <?php else: ?><div class="glass tile reveal"><p>Muy pronto abriremos las inscripciones. Deja tu pre-registro y te avisamos con el paquete que corresponda.</p><a class="cta" style="margin-top:16px" href="<?= e($reg) ?>">Hacer pre-registro</a></div><?php endif; ?>
+</div></section>
+
+<section class="sec" id="preguntas"><div class="shell"><div class="sec-head reveal"><span class="eyebrow">DUDAS</span><h2><?= $c('land_faq_title') ?></h2></div>
+  <div class="faq narrow-faq" style="max-width:820px"><?php foreach ($rows('land_faq', 2) as [$q, $a]): ?><details class="glass reveal"><summary><?= e($q) ?></summary><p><?= e($a) ?></p></details><?php endforeach; ?></div>
+  <div class="sec-cta reveal"><a class="cta" href="<?= e($reg) ?>">Registrar una ficha</a><a class="nm-link" href="#planes">Ver paquetes y precios <?= icon('arrow') ?></a></div>
+</div></section>
+
+<section class="sec" style="padding-block:20px"><div class="shell"><div class="glass dark cta-band reveal"><h2><?= $c('land_cta_band_title') ?></h2><p><?= $c('land_cta_band_text') ?></p>
+  <div class="sec-cta"><a class="cta" href="<?= e($reg) ?>">Proteger a los míos</a><a class="nm-btn" href="#planes">Ver paquetes y precios</a></div></div></div></section>
+
+<section class="sec" id="contacto"><div class="shell">
+  <div class="sec-head reveal"><span class="eyebrow">CONTÁCTANOS</span><h2><?= $c('land_contact_title') ?></h2><p><?= $c('land_contact_sub') ?></p></div>
+  <div class="contact-wrap">
+    <div class="info glass dark reveal"><h2>Estamos cerca</h2><p style="margin-top:10px">Respondemos cada mensaje personalmente.</p>
+      <ul><li><span class="ico"><?= icon('mail') ?></span><span>Correo<br><a href="mailto:<?= e(Settings::get('contact_email', 'venecode.contact@gmail.com')) ?>"><?= e(Settings::get('contact_email', 'venecode.contact@gmail.com')) ?></a></span></li>
+      <?php if ($wa): ?><li><span class="ico"><?= icon('chat') ?></span><span>WhatsApp<br><a href="<?= e('https://wa.me/' . $wa) ?>" target="_blank" rel="noopener noreferrer">Escríbenos por WhatsApp</a></span></li><?php endif; ?></ul>
+      <p class="company"><?= $c('land_company_note') ?> <?php if (preg_match('#^https?://#', Settings::get('company_url'))): ?><a href="<?= e(Settings::get('company_url')) ?>" target="_blank" rel="noopener noreferrer" style="color:var(--lime)"><?= e(Settings::get('company_name', 'Venecode')) ?></a><?php endif; ?></p></div>
+    <div class="form glass reveal">
+      <?php if ($cOk): ?><p class="ok-box" role="status"><?= $c('contact_thanks') ?></p><?php endif; ?>
+      <?php if ($cErr): ?><div class="err-box" role="alert"><?php foreach ($cErr as $er): ?><div><?= e($er) ?></div><?php endforeach; ?></div><?php endif; ?>
+      <form method="post" action="<?= e(web_path('index.php')) ?>#contacto" class="land-form" autocomplete="on"><?= csrf_field() ?><input type="hidden" name="form" value="contacto">
+        <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <div class="row"><div><label for="c-name">Tu nombre *</label><input id="c-name" name="name" required maxlength="140" autocomplete="name" value="<?= e($cv['name'] ?? '') ?>"></div>
+        <div><label for="c-email">Tu correo *</label><input id="c-email" type="email" name="email" required autocomplete="email" value="<?= e($cv['email'] ?? '') ?>"></div>
+        <div><label for="c-phone">Teléfono / WhatsApp</label><input id="c-phone" name="phone" inputmode="tel" maxlength="40" autocomplete="tel" value="<?= e($cv['phone'] ?? '') ?>"></div>
+        <div><label for="c-topic">¿Sobre qué nos escribes?</label><select id="c-topic" name="topic"><?php foreach ($topics as $k => $l): ?><option value="<?= $k ?>" <?= ($cv['topic'] ?? 'info') === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></div></div>
+        <label for="c-msg">Mensaje *</label><textarea id="c-msg" name="message" required minlength="10" maxlength="3000"><?= e($cv['message'] ?? '') ?></textarea>
+        <?= Captcha::field('contacto') ?>
+        <label class="chk"><input type="checkbox" name="consent" required> Acepto que usen mis datos solo para responder a este mensaje.</label>
+        <button class="btn-main">Enviar mensaje <?= icon('arrow') ?></button></form></div>
+  </div>
+</div></section>
+
+<div class="sticky-cta"><a class="nm-btn primary" href="<?= e($reg) ?>"><?= $c('land_sticky_cta') ?> <?= icon('arrow') ?></a></div>
+<?php require __DIR__ . '/templates/public/footer.php';
