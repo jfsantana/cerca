@@ -143,7 +143,7 @@ if ($id) {
 <p><button class="btn sm">Guardar paquete</button> <small class="muted">Poner «Activo» publica las fichas del paquete; «Vencido/Cancelado» las suspende.</small></p></form>
 <?php endforeach; ?>
 <form method="post" class="card" style="padding:12px 16px"><?= csrf_field() ?><input type="hidden" name="do" value="new_sub"><b>+ Nuevo paquete</b>
-<div class="row"><div><label>Plan</label><select name="plan_id"><?php foreach (Db::all('SELECT id, name, price, price_per_profile, currency FROM plans ORDER BY sort_order, id') as $pl): ?><option value="<?= (int) $pl['id'] ?>"><?= e($pl['name']) ?> (<?= e(money($pl['price'], $pl['currency'])) ?><?= $pl['price_per_profile'] ? ' por ficha' : '' ?>)</option><?php endforeach; ?></select></div>
+<div class="row"><div><label>Plan</label><select name="plan_id"><?php foreach (Db::all('SELECT id, name, price, price_per_profile, max_profiles, currency FROM plans ORDER BY sort_order, id') as $pl): ?><option value="<?= (int) $pl['id'] ?>"><?= e($pl['name']) ?> (<?= e(money($pl['price'], $pl['currency'])) ?><?= $pl['price_per_profile'] ? ' por ficha · paquete completo ' . e(money(Billing::planTotal($pl), $pl['currency'])) : '' ?>)</option><?php endforeach; ?></select></div>
 <div><label>Precio a medida (vacío = el del plan; 0 = cortesía)</label><input name="price" inputmode="decimal"></div>
 <div><label>Método</label><select name="method_id"><option value="">—</option><?php foreach (Db::all('SELECT id, name FROM payment_methods WHERE is_active = 1 ORDER BY sort_order') as $m): ?><option value="<?= (int) $m['id'] ?>"><?= e($m['name']) ?></option><?php endforeach; ?></select></div>
 <div><label>Referencia</label><input name="reference"></div></div>

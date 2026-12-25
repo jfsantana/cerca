@@ -126,6 +126,13 @@ function ip_hash(?string $ip = null): string
     return hash_hmac('sha256', $ip ?? client_ip(), (string) (config('app_key') ?: config('root')));
 }
 
+/** Leyenda del precio de un plan por ficha: «18,00 USD por ficha · paquete completo de 4 fichas: 72,00 USD». Vacía si el plan no es por ficha. */
+function plan_bundle_note(array $p): string
+{
+    if (empty($p['price_per_profile'])) { return ''; }
+    return 'Paquete completo de ' . (int) $p['max_profiles'] . ' fichas: ' . money(Billing::planTotal($p), $p['currency']) . ' (se paga completo aunque registres menos; las demás las agregas después)';
+}
+
 /** Texto de una sola línea: quita saltos de línea y caracteres de control (evita inyección en vCard, correos y logs). */
 function clean_line(string $v): string
 {

@@ -1,0 +1,4 @@
+-- 010 · Términos v2: los paquetes familiares se pagan completos aunque se registren menos fichas.
+SET NAMES utf8mb4;
+INSERT INTO legal_documents (code, version, title, body, is_current) SELECT code, version + 1, title, REPLACE(body, 'Algunos paquetes se cobran por ficha.', 'En los paquetes familiares el precio se publica por ficha, pero el paquete se paga completo por todas las fichas que incluye (por ejemplo, el paquete de 2 a 4 integrantes se paga por 4 fichas), aunque registres menos y agregues el resto después.'), 0 FROM legal_documents WHERE code = 'terms' AND is_current = 1 AND body LIKE '%Algunos paquetes se cobran por ficha.%';
+UPDATE legal_documents d JOIN (SELECT code, MAX(version) v FROM legal_documents WHERE code = 'terms' GROUP BY code) m ON m.code = d.code SET d.is_current = (d.version = m.v) WHERE d.code = 'terms';
