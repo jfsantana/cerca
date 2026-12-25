@@ -68,13 +68,20 @@ require __DIR__ . '/templates/public/head.php'; ?>
       <div class="pick-row"><?php foreach ($picks as $i => [$lab, $m, $k]): ?><button type="button" class="nm-chip" data-pick data-msg="<?= e($m) ?>" data-kind="<?= e($k) ?>" aria-pressed="<?= $i === 0 ? 'true' : 'false' ?>"><?= e($lab) ?></button><?php endforeach; ?></div>
       <p class="pick-msg" id="pick-msg" aria-live="polite"><?= e($firstPick[1]) ?></p></div><?php endif; ?>
   </div>
-  <div class="stage" aria-hidden="true">
-    <span class="blob b1" data-speed=".05"></span><span class="blob b2" data-speed=".12"></span><span class="blob b3" data-speed=".2"></span>
-    <div class="float f-two" data-speed=".08"><div class="glass"><?= person_art('elder') ?></div></div>
-    <div class="float f-main" data-speed=".03"><div class="glass" data-pick-art><?php foreach ($kinds as $i => $k): ?><div data-kind="<?= $k ?>" <?= $k === ($firstPick[2] ?: 'child') ? '' : 'hidden' ?>><?= person_art($k) ?></div><?php endforeach; ?></div></div>
-    <div class="float f-three" data-speed=".15"><div class="glass"><?= person_art('pet') ?></div></div>
-    <div class="float f-badge" data-speed=".1"><div class="glass"><b>Ficha abierta</b>Alguien acaba de escanear el tag.</div></div>
-    <div class="float f-call" data-speed=".06"><div class="glass"><span class="dot"><?= icon('phone') ?></span><span><b>Llamando a mamá…</b><br>un toque y listo.</span></div></div>
+  <?php
+  $ben = []; foreach ($rows('land_pick_benefits', 4) as [$bk, $bi, $bt, $bx]) { $ben[$bk][] = [$bi, $bt, $bx]; }
+  $heads = []; foreach ($rows('land_pick_heads', 2) as [$hk, $ht]) { $heads[$hk] = $ht; }
+  $startKind = $firstPick[2] ?: 'child'; ?>
+  <div class="stage bst">
+    <span class="blob b1" data-speed=".05" aria-hidden="true"></span><span class="blob b2" data-speed=".12" aria-hidden="true"></span><span class="blob b3" data-speed=".2" aria-hidden="true"></span>
+    <div class="float bst-art" data-speed=".03" aria-hidden="true"><div class="glass" data-pick-art><?php foreach ($kinds as $k): ?><div data-kind="<?= $k ?>" <?= $k === $startKind ? '' : 'hidden' ?>><?= person_art($k) ?></div><?php endforeach; ?></div></div>
+    <div class="bst-panel glass" aria-live="polite">
+      <?php foreach ($kinds as $k): if (empty($ben[$k])) { continue; } ?>
+      <div class="bst-set" data-bst="<?= $k ?>" <?= $k === $startKind ? '' : 'hidden' ?>>
+        <p class="bst-head"><?= e($heads[$k] ?? '') ?></p>
+        <ul class="bst-list"><?php foreach ($ben[$k] as [$bi, $bt, $bx]): ?><li><span class="bst-ico"><?= icon(in_array($bi, ['shield', 'phone', 'chat', 'pin', 'heart', 'medical', 'info'], true) ? $bi : 'shield') ?></span><span><b><?= e($bt) ?></b><?= e($bx) ?></span></li><?php endforeach; ?></ul>
+      </div><?php endforeach; ?>
+    </div>
   </div>
 </div>
 <div class="trust glass reveal"><span><?= icon('shield') ?> Sin aplicación</span><span><?= icon('shield') ?> Sin baterías</span><span><?= icon('shield') ?> Sin contraseñas para quien ayuda</span><span><?= icon('shield') ?> Tú controlas los datos</span></div>

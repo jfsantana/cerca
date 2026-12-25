@@ -302,3 +302,20 @@ body.land {
 .mock-open .icon { width: 15px; height: 15px; }
 .ig-link { display: inline-flex; gap: 6px; align-items: center; font-weight: 700; }
 .ig-link .icon { width: 17px; height: 17px; }
+
+/* Hero: imagen + beneficios de la persona elegida */
+.stage.bst { height: auto; min-height: 470px; display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 18px; align-items: center; }
+.stage.bst .float { position: relative; left: auto; right: auto; top: auto; width: auto; }
+.bst-art .glass { padding: 10px; border-radius: 24px; }
+.bst-panel { padding: 20px 22px; border-radius: 26px; position: relative; z-index: 2; box-shadow: 0 20px 50px rgba(25, 62, 60, .16); }
+.bst-head { margin: 0 0 14px; font-weight: 750; font-size: 17px; color: var(--forest); letter-spacing: -.3px; }
+.bst-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 13px; }
+.bst-list li { display: flex; gap: 12px; align-items: flex-start; }
+.bst-ico { flex: none; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--lime); color: var(--forest); }
+.bst-ico .icon { width: 20px; height: 20px; }
+.bst-list b { display: block; font-size: 15px; color: var(--forest); margin-bottom: 1px; }
+.bst-list li > span:last-child { font-size: 13.5px; line-height: 1.45; color: #3f544f; }
+.bst-set:not([hidden]) { animation: bstIn .4s ease both; }
+@keyframes bstIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (max-width: 960px) { .stage.bst { grid-template-columns: 1fr; min-height: 0; } .stage.bst .bst-art { width: 170px; justify-self: center; } }
+@media (prefers-reduced-motion: reduce) { .bst-set:not([hidden]) { animation: none; } }

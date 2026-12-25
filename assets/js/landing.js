@@ -36,6 +36,7 @@
         msg.classList.add('swap');
         setTimeout(() => { msg.textContent = c.dataset.msg; msg.classList.remove('swap'); }, 180);
         if (art && c.dataset.kind) { art.querySelectorAll('[data-kind]').forEach((a) => { a.hidden = a.dataset.kind !== c.dataset.kind; }); }
+        document.querySelectorAll('[data-bst]').forEach((b) => { b.hidden = b.dataset.bst !== c.dataset.kind; });   // beneficios de la persona elegida
         const reg = document.querySelector('[data-pick-link]');
         if (reg && c.dataset.kind) { reg.href = reg.dataset.base + (reg.dataset.base.includes('?') ? '&' : '?') + 'para=' + encodeURIComponent(c.dataset.kind); }
     }));
