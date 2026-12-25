@@ -291,3 +291,14 @@ body.land {
 .people-grid .people-card .art { min-height: 150px; padding-top: 14px; }
 .people-grid .people-card .art .person-art { width: min(150px, 62%); }
 .people-grid .people-card .txt { padding: 16px 20px 20px; }
+
+/* Tarjetas que abren su ficha de ejemplo */
+.mock-card[hidden] { display: none; }
+.people-card.has-mock { cursor: pointer; transition: transform .25s ease, box-shadow .25s ease, outline-color .25s; outline: 3px solid transparent; outline-offset: -3px; }
+.people-card.has-mock:hover { transform: translateY(-3px); }
+.people-card.is-active { outline-color: var(--forest); box-shadow: 0 14px 38px rgba(25, 62, 60, .22); }
+.mock-open { margin-top: 10px; display: inline-flex; gap: 6px; align-items: center; background: rgba(25, 62, 60, .08); border: 0; color: var(--forest); font: inherit; font-weight: 700; font-size: 13.5px; padding: 7px 12px; border-radius: 999px; cursor: pointer; }
+.mock-open:hover, .people-card.is-active .mock-open { background: var(--forest); color: #fff; }
+.mock-open .icon { width: 15px; height: 15px; }
+.ig-link { display: inline-flex; gap: 6px; align-items: center; font-weight: 700; }
+.ig-link .icon { width: 17px; height: 17px; }

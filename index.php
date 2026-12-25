@@ -82,22 +82,34 @@ require __DIR__ . '/templates/public/head.php'; ?>
 
 <section class="sec" id="personas"><div class="shell">
   <div class="sec-head reveal"><span class="eyebrow">PARA TODA LA FAMILIA</span><h2><?= $c('land_people_title') ?></h2><p><?= $c('land_people_sub') ?></p></div>
-  <?php [$mockName, $mockKind] = $rows('land_mock_head', 2)[0] ?? ['', '']; ?>
+  <?php
+  // Fichas de ejemplo (datos ficticios): «@ Nombre|Detalle», «- Etiqueta|Valor», «> Relación|Nombre».
+  $mocks = [];
+  foreach ($rows('land_people', 3) as $mi => $_p) {
+      $m = ['head' => ['', ''], 'rows' => [], 'calls' => []];
+      foreach (preg_split('/\R/', Content::get('land_mock_' . ($mi + 1))) ?: [] as $ln) {
+          $ln = trim($ln); if ($ln === '') { continue; }
+          $part = array_pad(array_map('trim', explode('|', substr($ln, 1), 2)), 2, '');
+          if ($ln[0] === '@') { $m['head'] = $part; } elseif ($ln[0] === '-') { $m['rows'][] = $part; } elseif ($ln[0] === '>') { $m['calls'][] = $part; }
+      }
+      $mocks[$mi] = $m['head'][0] !== '' ? $m : null;
+  } ?>
   <div class="people-wrap">
-  <aside class="mock reveal" aria-label="Ejemplo de ficha con datos ficticios"><p class="mock-cap"><?= $c('land_mock_cap') ?></p>
-    <div class="mock-card glass">
+  <aside class="mock reveal" id="ficha-ejemplo" aria-label="Ejemplo de ficha con datos ficticios" aria-live="polite"><p class="mock-cap"><?= $c('land_mock_cap') ?></p>
+    <?php foreach ($mocks as $mi => $m): if (!$m) { continue; } ?>
+    <div class="mock-card glass" data-mock-panel="<?= (int) $mi ?>" <?= $mi === 0 ? '' : 'hidden' ?>>
       <div class="mock-bar"><span class="brand-mini">cerca<span class="brand-dot">.</span></span><span class="mock-chip"><?= icon('shield') ?> Ficha activa</span></div>
-      <div class="mock-id"><span class="mock-avatar"><?= person_art($kinds[0]) ?></span><div><h3><?= e($mockName) ?></h3><p><?= e($mockKind) ?></p></div></div>
-      <dl class="mock-rows"><?php foreach ($rows('land_mock_rows', 2) as [$lab, $val]): $pend = stripos($val, 'pendiente') === 0; ?>
+      <div class="mock-id"><span class="mock-avatar"><?= person_art($kinds[$mi % 5]) ?></span><div><h3><?= e($m['head'][0]) ?></h3><p><?= e($m['head'][1]) ?></p></div></div>
+      <dl class="mock-rows"><?php foreach ($m['rows'] as [$lab, $val]): $pend = stripos($val, 'pendiente') === 0; ?>
         <div><dt><?= e($lab) ?></dt><dd class="<?= $pend ? 'pend' : '' ?>"><?= e($val) ?></dd></div><?php endforeach; ?></dl>
-      <div class="mock-calls"><?php foreach ($rows('land_mock_contacts', 2) as $n => [$rel, $nm]): ?>
+      <div class="mock-calls"><?php foreach ($m['calls'] as $n => [$rel, $nm]): ?>
         <span class="mock-call <?= $n ? 'alt' : '' ?>"><?= icon('phone') ?> <span>Llamar a <?= e($rel) ?> <small><?= e($nm) ?></small></span></span><?php endforeach; ?></div>
-    </div>
+    </div><?php endforeach; ?>
     <p class="mock-note"><?= $c('land_mock_note') ?></p></aside>
   <div class="people-grid"><?php foreach ($rows('land_people', 3) as $i => [$kind, $who, $phrase]): $photo = Content::get('land_photo_' . ($i + 1)); $k = $kinds[$i % 5]; ?>
-    <article class="glass people-card reveal">
+    <article class="glass people-card reveal<?= $mocks[$i] ?? null ? ' has-mock' : '' ?><?= $i === 0 ? ' is-active' : '' ?>" <?= $mocks[$i] ?? null ? 'data-mock="' . (int) $i . '"' : '' ?>>
       <div class="art"><?php if (preg_match('#^(https?://|/)#', $photo)): ?><img src="<?= e($photo) ?>" alt="<?= e($who) ?>" loading="lazy"><?php else: echo person_art($k, $who); endif; ?></div>
-      <div class="txt"><span class="kind"><?= e($kind) ?></span><h3><?= e($who) ?></h3><p><?= e($phrase) ?></p></div></article><?php endforeach; ?></div>
+      <div class="txt"><span class="kind"><?= e($kind) ?></span><h3><?= e($who) ?></h3><p><?= e($phrase) ?></p><?php if ($mocks[$i] ?? null): ?><button type="button" class="mock-open" data-mock-open="<?= (int) $i ?>">Ver ficha de ejemplo <?= icon('arrow') ?></button><?php endif; ?></div></article><?php endforeach; ?></div>
   </div>
   <div class="sec-cta reveal"><a class="cta" href="<?= e($reg) ?>">Registrar a mi familiar</a><a class="nm-link" href="#planes">Ver paquetes y precios <?= icon('arrow') ?></a></div>
 </div></section>
@@ -160,6 +172,7 @@ require __DIR__ . '/templates/public/head.php'; ?>
   <div class="contact-wrap">
     <div class="info glass dark reveal"><h2>Estamos cerca</h2><p style="margin-top:10px">Respondemos cada mensaje personalmente.</p>
       <ul><li><span class="ico"><?= icon('mail') ?></span><span>Correo<br><a href="mailto:<?= e(Settings::get('contact_email', 'venecode.contact@gmail.com')) ?>"><?= e(Settings::get('contact_email', 'venecode.contact@gmail.com')) ?></a></span></li>
+      <?php $ig = Settings::get('instagram_url'); if (preg_match('#^https://(www\.)?instagram\.com/#', $ig)): ?><li><span class="ico"><?= icon('instagram') ?></span><span>Instagram<br><a href="<?= e($ig) ?>" target="_blank" rel="noopener noreferrer">Síguenos en Instagram</a></span></li><?php endif; ?>
       <?php if ($wa): ?><li><span class="ico"><?= icon('chat') ?></span><span>WhatsApp<br><a href="<?= e('https://wa.me/' . $wa) ?>" target="_blank" rel="noopener noreferrer">Escríbenos por WhatsApp</a></span></li><?php endif; ?></ul>
       <p class="company"><?= $c('land_company_note') ?> <?php if (preg_match('#^https?://#', Settings::get('company_url'))): ?><a href="<?= e(Settings::get('company_url')) ?>" target="_blank" rel="noopener noreferrer" style="color:var(--lime)"><?= e(Settings::get('company_name', 'Venecode')) ?></a><?php endif; ?></p></div>
     <div class="form glass reveal">
@@ -178,5 +191,6 @@ require __DIR__ . '/templates/public/head.php'; ?>
   </div>
 </div></section>
 
+<script src="<?= e(web_path('assets/js/mock-ficha.js')) ?>?v=<?= (int) @filemtime(APP_ROOT . '/assets/js/mock-ficha.js') ?>" defer></script>
 <div class="sticky-cta"><a class="nm-btn primary" href="<?= e($reg) ?>"><?= $c('land_sticky_cta') ?> <?= icon('arrow') ?></a></div>
 <?php require __DIR__ . '/templates/public/footer.php';
