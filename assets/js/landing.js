@@ -104,3 +104,12 @@
     const start = Math.max(1, Math.min(total, parseInt(form.dataset.start || '1', 10))) - 1;
     maxReached = start; show(start, start > 0);
 })();
+
+/* Menú móvil: se cierra al elegir una opción o al tocar fuera */
+(function () {
+  'use strict';
+  var menu = document.querySelector('.m-menu');
+  if (!menu) { return; }
+  menu.querySelectorAll('a').forEach(function (a) { a.addEventListener('click', function () { menu.removeAttribute('open'); }); });
+  document.addEventListener('click', function (e) { if (menu.hasAttribute('open') && !menu.contains(e.target)) { menu.removeAttribute('open'); } });
+})();

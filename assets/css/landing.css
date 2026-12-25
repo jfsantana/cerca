@@ -247,7 +247,7 @@ body.land {
 .wiz-bar button.done span { background: var(--lime); color: var(--forest); }
 .wiz-bar button.on { color: var(--forest); font-weight: 700; }
 .wiz-bar em { font-style: normal; font-size: 12px; }
-@media (max-width: 520px) { .wiz-bar em { display: none; } .wiz-bar button.on em { display: block; position: absolute; } }
+@media (max-width: 520px) { .wiz-bar em { display: none !important; } .wiz-bar button span { width: 34px; height: 34px; } }   /* el título del paso ya se ve debajo (h2) */
 .wizard.on .wiz-step { animation: wizIn .35s ease; }
 @keyframes wizIn { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
 .wiz-nav { display: flex; justify-content: space-between; gap: 14px; margin-top: 26px; flex-wrap: wrap; }
@@ -287,7 +287,7 @@ body.land {
 .mock-call .icon { width: 20px; height: 20px; flex: none; }
 .mock-note { margin: 12px auto 0; max-width: 400px; font-size: 12.5px; color: #596964; line-height: 1.5; text-align: center; }
 @media (max-width: 960px) { .people-wrap { grid-template-columns: 1fr; } .mock { position: static; } }
-@media (max-width: 620px) { .people-grid { grid-template-columns: 1fr; } .people-grid .people-card:last-child:nth-child(odd) { flex-direction: column; } .people-grid .people-card:last-child:nth-child(odd) .art { flex: none; min-height: 200px; } }
+@media (max-width: 620px) { .people-grid { grid-template-columns: 1fr; } }
 .people-grid .people-card .art { min-height: 150px; padding-top: 14px; }
 .people-grid .people-card .art .person-art { width: min(150px, 62%); }
 .people-grid .people-card .txt { padding: 16px 20px 20px; }
@@ -319,3 +319,51 @@ body.land {
 @keyframes bstIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @media (max-width: 960px) { .stage.bst { grid-template-columns: 1fr; min-height: 0; } .stage.bst .bst-art { width: 170px; justify-self: center; } }
 @media (prefers-reduced-motion: reduce) { .bst-set:not([hidden]) { animation: none; } }
+
+/* ===== Corrección: la regla heredada `.hero-land p { color:#d3dfd8 }` (fondo oscuro antiguo) dejaba casi invisibles estos textos ===== */
+.hero-land .hero-note { color: #46605a; font-size: 13px; max-width: none; margin-top: 18px; }
+.hero-land .pick-title { color: var(--forest); font-size: 15px; max-width: none; margin: 0 0 12px; }
+.hero-land .pick-msg { color: #2d4741; font-size: 16px; max-width: none; margin-top: 16px; }
+.hero-land .bst-head { color: var(--forest); font-size: 17px; max-width: none; margin: 0 0 14px; }
+
+/* ===== Menú móvil ===== */
+.m-menu { display: none; position: relative; }
+.m-menu summary { list-style: none; cursor: pointer; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; background: rgba(255, 255, 255, .14); color: #fff; }
+.m-menu summary::-webkit-details-marker { display: none; }
+.m-menu summary .icon { width: 24px; height: 24px; }
+.m-menu[open] summary { background: var(--lime); color: var(--forest); }
+.m-menu-panel { position: absolute; right: 0; top: 56px; width: min(290px, 88vw); padding: 10px; border-radius: 18px; display: grid; gap: 2px; background: rgba(25, 62, 60, .97); border: 1px solid rgba(255, 255, 255, .18); box-shadow: 0 22px 50px rgba(0, 0, 0, .35); z-index: 40; }
+.m-menu-panel a { color: #fff; text-decoration: none; padding: 13px 14px; border-radius: 12px; font-weight: 600; font-size: 16px; }
+.m-menu-panel a:hover, .m-menu-panel a:focus-visible { background: rgba(255, 255, 255, .12); }
+@media (max-width: 820px) {
+  body.land .header-inner { flex-wrap: nowrap; min-height: 66px; gap: 10px; }
+  body.land .header-inner nav { display: flex; margin-left: auto; }
+  body.land .header-inner nav a:not(.nav-cta) { display: none; }
+  .m-menu { display: block; }
+}
+
+/* ===== Celular: menos desplazamiento y botones cómodos para el pulgar ===== */
+@media (max-width: 620px) {
+  .people-grid .people-card { flex-direction: row !important; align-items: stretch; }
+  .people-grid .people-card .art { flex: 0 0 104px !important; min-height: 0 !important; padding: 10px 6px 0; }
+  .people-grid .people-card .art .person-art { width: 92px !important; }
+  .people-grid .people-card .txt { padding: 12px 14px 14px; align-self: center; }
+  .people-grid .people-card h3 { font-size: 17px; margin-block: 3px 4px; }
+  .people-grid .people-card p { font-size: 13.5px; line-height: 1.45; }
+  .mock-open { margin-top: 8px; padding: 7px 12px; font-size: 13px; }
+  .bento > * { padding: 20px; }
+  .tile .ico { width: 44px; height: 44px; border-radius: 14px; }
+  .tile h3 { margin-block: 10px 6px; font-size: 18px; }
+  .tile.feature h3 { font-size: 22px; }
+  .tile p, .tile.feature p { font-size: 14.5px; line-height: 1.6; }
+  .step-num { width: 38px; height: 38px; font-size: 16px; }
+  .hero-actions { gap: 12px; }
+  .hero-actions .cta, .hero-actions .nm-btn, .sec-cta .cta { width: 100%; justify-content: center; text-align: center; }
+  .sec-cta { display: grid; gap: 10px; }
+  .bst-panel { padding: 16px 16px; }
+  .bst-list { gap: 11px; }
+  .hero-land { padding-block: 40px 24px; }
+}
+.plan .price small { letter-spacing: 0; font-size: 13px; font-weight: 500; color: #4d625d; }
+.contact-wrap .info .company a { word-break: normal; white-space: nowrap; }
+.chk > span { min-width: 0; }
