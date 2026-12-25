@@ -49,6 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $phone = normalize_phone(post('phone')); $wa2 = post('whatsapp') !== '' ? normalize_phone(post('whatsapp')) : null;
     if ($name === '') { $errors[] = 'Tu nombre es obligatorio.'; }
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) { $errors[] = 'Tu correo no es válido.'; }
+    elseif ($hint = email_typo_hint($email)) { $errors[] = $hint; }
     if (!$phone) { $errors[] = 'Tu teléfono no es válido (ej.: 0412 285 2922).'; }
     if (post('whatsapp') !== '' && !$wa2) { $errors[] = 'Tu WhatsApp no es válido.'; }
     if (!isset($_POST['consent'])) { $errors[] = 'Debes aceptar los términos y la política de privacidad.'; }

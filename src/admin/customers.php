@@ -6,6 +6,8 @@ if ($isNew && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $phone = normalize_phone(post('phone')); $wa = post('whatsapp') !== '' ? normalize_phone(post('whatsapp')) : null;
     if (post('full_name') === '' || !filter_var(post('email'), FILTER_VALIDATE_EMAIL) || !$phone) {
         flash('Nombre, correo y teléfono válidos son obligatorios.', 'err');
+    } elseif ($hint = email_typo_hint(mb_strtolower(post('email')))) {
+        flash($hint, 'err');
     } else {
         try {
             $cid = Db::insert('customers', [
@@ -42,6 +44,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $id) {
         $phone = normalize_phone(post('phone')); $wa = post('whatsapp') !== '' ? normalize_phone(post('whatsapp')) : null;
         if (post('full_name') === '' || !filter_var(post('email'), FILTER_VALIDATE_EMAIL) || !$phone) {
             flash('Nombre, correo y teléfono válidos son obligatorios.', 'err');
+        } elseif ($hint = email_typo_hint(mb_strtolower(post('email')))) {
+            flash($hint, 'err');
         } else {
             try {
                 Db::update('customers', [

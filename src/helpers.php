@@ -132,6 +132,28 @@ function clean_line(string $v): string
     return trim((string) preg_replace('/[\x00-\x1F\x7F\x{2028}\x{2029}]+/u', ' ', $v));
 }
 
+/**
+ * Detecta errores comunes al escribir un correo (gmail.colm, gmial.com, hotmal.com…) o dominios que no existen.
+ * Devuelve el aviso en español o null si el correo parece correcto. Se asume ya validado con FILTER_VALIDATE_EMAIL.
+ */
+function email_typo_hint(string $email): ?string
+{
+    $domain = mb_strtolower((string) substr(strrchr($email, '@') ?: '', 1));
+    if ($domain === '') { return null; }
+    $known = ['gmail.com', 'hotmail.com', 'hotmail.es', 'outlook.com', 'outlook.es', 'yahoo.com', 'yahoo.es', 'icloud.com',
+        'live.com', 'msn.com', 'aol.com', 'mail.com', 'me.com', 'proton.me', 'protonmail.com', 'gmx.com', 'yandex.com'];
+    if (in_array($domain, $known, true)) { return null; }
+    foreach ($known as $k) {
+        if (levenshtein($domain, $k) <= 2) {
+            return '¿Quisiste escribir «' . substr($email, 0, -strlen($domain)) . $k . '»? El dominio «' . $domain . '» parece un error de tipeo.';
+        }
+    }
+    if (function_exists('checkdnsrr') && !checkdnsrr($domain . '.', 'MX') && !checkdnsrr($domain . '.', 'A')) {
+        return 'El dominio «' . $domain . '» no existe. Revisa que el correo esté bien escrito.';
+    }
+    return null;
+}
+
 /** Texto de varias líneas: conserva \n pero quita \r y demás caracteres de control. */
 function clean_text(string $v): string
 {
