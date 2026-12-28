@@ -58,3 +58,12 @@ body {
 .mobile-actions { background: rgba(255, 255, 255, .6); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-top: 1px solid var(--glass-line); }
 .footer { border-radius: 24px; margin-bottom: 20px; padding: 24px 28px; }
 .guide-dialog { background: rgba(255, 255, 255, .85); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+
+/* Contactos prioritarios: texto oscuro y legible sobre el fondo claro de vidrio */
+.priority-call, .priority-call:first-child { color: #12302e; }
+.priority-call .priority-label { color: #2f4a46; font-weight: 600; }
+.priority-call .priority-number, .priority-call:first-child .priority-number { color: #12302e; font-weight: 800; }
+.priority-call:first-child { border: 2px solid #193e3c; background: linear-gradient(145deg, #e6f5ae, #fffefa); }
+.priority-call .priority-order { background: #193e3c; color: #fff; border-color: #193e3c; font-weight: 700; }
+.priority-call > svg { flex: 0 0 26px; width: 26px; height: 26px; padding: 5px; box-sizing: border-box; border-radius: 50%; background: #193e3c; color: #def29a; stroke: currentColor; }
+.priority-number { overflow-wrap: anywhere; white-space: normal; }
