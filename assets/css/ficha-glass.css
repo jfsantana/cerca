@@ -67,3 +67,20 @@ body {
 .priority-call .priority-order { background: #193e3c; color: #fff; border-color: #193e3c; font-weight: 700; }
 .priority-call > svg { flex: 0 0 26px; width: 26px; height: 26px; padding: 5px; box-sizing: border-box; border-radius: 50%; background: #193e3c; color: #def29a; stroke: currentColor; }
 .priority-number { overflow-wrap: anywhere; white-space: normal; }
+
+/* Popup «Así puedes acompañarme» (la ficha no carga public.css) */
+.guide-dialog { border: 0; border-radius: 22px; padding: 0; width: min(520px, 92vw); max-height: 86vh; overflow: auto; margin: auto; color: #203d3a; background: #fffefa; box-shadow: 0 24px 60px rgba(25, 62, 60, .35); }
+.guide-dialog::backdrop { background: rgba(25, 62, 60, .55); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.guide-dialog-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 20px 16px 24px; background: #193e3c; color: #fff; }
+.guide-dialog-header p { margin: 0; font-size: 18px; font-weight: 700; }
+.guide-dialog-header form { margin: 0; }
+.guide-close { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .16); color: #fff; font-size: 26px; line-height: 1; cursor: pointer; }
+.guide-close:hover, .guide-close:focus-visible { background: #def29a; color: #193e3c; outline: none; }
+.guide-dialog-content { padding: 20px 24px 26px; }
+.guide-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.guide-list li { position: relative; padding: 12px 14px 12px 42px; border-radius: 14px; background: #f1f6e4; font-size: 16px; line-height: 1.45; }
+.guide-list li::before { content: "✓"; position: absolute; left: 12px; top: 11px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #193e3c; color: #def29a; font-size: 13px; font-weight: 700; }
+
+/* Teléfonos en una sola línea (corrige el ajuste anterior) */
+.priority-number { overflow-wrap: normal; white-space: nowrap; font-size: clamp(15px, 4.4vw, 18px); }
+.priority-call .priority-label { overflow-wrap: anywhere; }
